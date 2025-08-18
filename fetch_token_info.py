@@ -2,10 +2,12 @@ import requests
 import io
 import json
 import os
-from telegram.ext import ApplicationBuilder, MessageHandler, filters
+from telegram import Update
+from telegram.constants import ParseMode
+from telegram.ext import ApplicationBuilder, MessageHandler, ContextTypes, filters
 
 # ---------------- Config ----------------
-TELEGRAM_BOT_TOKEN = "7713936611:AAGCyzWExrp9fIk5GuF3XfV07JWSxLGj4WQ"
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "توکن‌رباتت‌رواینجابذار")
 TARGET_CHANNEL = "@GemsmineEth"
 DEXSCREENER_URL = "https://api.dexscreener.com/latest/dex/tokens/"
 MILESTONES_FILE = "milestones.json"
@@ -126,8 +128,8 @@ def ensure_entry(milestones, contract, base_mc, msg_id):
     milestones[contract] = entry
     return milestones
 
-# ---------------- Milestone check (fixed chain) ----------------
-async def check_and_post_milestone(context, token, mc, contract):
+# ---------------- Milestone check ----------------
+async def check_and_post_milestone(context: ContextTypes.DEFAULT_TYPE, token, mc, contract):
     milestones = load_milestones()
     entry = milestones.get(contract)
     if not entry:
@@ -143,7 +145,6 @@ async def check_and_post_milestone(context, token, mc, contract):
             new_mc = base_mc * m
             text = f"💹 {m}x {prev_mc:,.0f} to {new_mc:,.0f}"
 
-            # همیشه به آخرین milestone قبلی ریپلای کن
             reply_to = entry.get("last_reply_id")
             reply_to = reply_to if isinstance(reply_to, int) and reply_to > 0 else None
 
@@ -160,9 +161,9 @@ async def check_and_post_milestone(context, token, mc, contract):
         save_milestones(milestones)
 
 # ---------------- Main handler ----------------
-async def handle_message(update, context):
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not update.message or not update.message.text:
-        return  # جلوگیری از NoneType برای پیام‌های غیرمتنی
+        return
 
     contract = update.message.text.strip()
     token = get_token_data(contract)
@@ -183,7 +184,7 @@ async def handle_message(update, context):
             chat_id=TARGET_CHANNEL,
             photo=io.BytesIO(img_bytes),
             caption=caption,
-            parse_mode="Markdown"
+            parse_mode=ParseMode.MARKDOWN
         )
         milestones = ensure_entry(load_milestones(), contract, token["mc"], sent.message_id)
         save_milestones(milestones)
