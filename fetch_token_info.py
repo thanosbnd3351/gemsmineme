@@ -126,7 +126,7 @@ def ensure_entry(milestones, contract, base_mc, msg_id):
     milestones[contract] = entry
     return milestones
 
-# ---------------- Milestone check ----------------
+# ---------------- Milestone check (fixed chain) ----------------
 async def check_and_post_milestone(context, token, mc, contract):
     milestones = load_milestones()
     entry = milestones.get(contract)
@@ -141,21 +141,29 @@ async def check_and_post_milestone(context, token, mc, contract):
         for m in range(last_multiple + 1, current_multiple + 1):
             prev_mc = base_mc * (m - 1)
             new_mc = base_mc * m
-            text = f"🎯 {m}x — ${prev_mc:,.0f} → ${new_mc:,.0f} MC"
-            reply_to = entry.get("last_reply_id") if m > 2 else entry.get("root_message_id")
+            text = f"💹 {m}x {prev_mc:,.0f} to {new_mc:,.0f}"
+
+            # همیشه به آخرین milestone قبلی ریپلای کن
+            reply_to = entry.get("last_reply_id")
             reply_to = reply_to if isinstance(reply_to, int) and reply_to > 0 else None
+
             sent = await context.bot.send_message(
                 chat_id=TARGET_CHANNEL,
                 text=text,
                 reply_to_message_id=reply_to
             )
+
             entry["last_reply_id"] = sent.message_id
             entry["last_multiple"] = m
+
         milestones[contract] = entry
         save_milestones(milestones)
 
 # ---------------- Main handler ----------------
 async def handle_message(update, context):
+    if not update.message or not update.message.text:
+        return  # جلوگیری از NoneType برای پیام‌های غیرمتنی
+
     contract = update.message.text.strip()
     token = get_token_data(contract)
     if token:
