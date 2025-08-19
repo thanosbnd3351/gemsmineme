@@ -2,16 +2,22 @@ import requests
 import io
 import json
 import os
-from telegram import Update
-from telegram.constants import ParseMode
-from telegram.ext import ApplicationBuilder, MessageHandler, ContextTypes, filters
+from dotenv import load_dotenv
+from telegram.ext import ApplicationBuilder, MessageHandler, filters
 
-# ---------------- Config ----------------
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "توکن‌رباتت‌رواینجابذار")
-TARGET_CHANNEL = "@GemsmineEth"
+# ---------------- Env Loader: Local or Render ----------------
+if os.path.exists(".env"):
+    load_dotenv()  # برای لوکال
+
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+TARGET_CHANNEL = os.environ.get("TARGET_CHANNEL", "@GemsmineEth")
+
+if not TELEGRAM_BOT_TOKEN:
+    raise ValueError("❌ TELEGRAM_BOT_TOKEN پیدا نشد. در .env (لوکال) یا Environment Variables (Render) تنظیم کنید.")
+
 DEXSCREENER_URL = "https://api.dexscreener.com/latest/dex/tokens/"
 MILESTONES_FILE = "milestones.json"
-TIMEOUT = 20  # ⏱ سقف انتظار برای درخواست‌ها (ثانیه)
+TIMEOUT = 20
 
 BOT_LINKS = {
     "Maestro":   "https://t.me/maestro?start=r-gemfindergemsmin",
@@ -129,7 +135,7 @@ def ensure_entry(milestones, contract, base_mc, msg_id):
     return milestones
 
 # ---------------- Milestone check ----------------
-async def check_and_post_milestone(context: ContextTypes.DEFAULT_TYPE, token, mc, contract):
+async def check_and_post_milestone(context, token, mc, contract):
     milestones = load_milestones()
     entry = milestones.get(contract)
     if not entry:
@@ -143,28 +149,21 @@ async def check_and_post_milestone(context: ContextTypes.DEFAULT_TYPE, token, mc
         for m in range(last_multiple + 1, current_multiple + 1):
             prev_mc = base_mc * (m - 1)
             new_mc = base_mc * m
-            text = f"💹 {m}x {prev_mc:,.0f} to {new_mc:,.0f}"
-
-            reply_to = entry.get("last_reply_id")
+            text = f"🎯 {m}x — ${prev_mc:,.0f} → ${new_mc:,.0f} MC"
+            reply_to = entry.get("last_reply_id") if m > 2 else entry.get("root_message_id")
             reply_to = reply_to if isinstance(reply_to, int) and reply_to > 0 else None
-
             sent = await context.bot.send_message(
                 chat_id=TARGET_CHANNEL,
                 text=text,
                 reply_to_message_id=reply_to
             )
-
             entry["last_reply_id"] = sent.message_id
             entry["last_multiple"] = m
-
         milestones[contract] = entry
         save_milestones(milestones)
 
 # ---------------- Main handler ----------------
-async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not update.message or not update.message.text:
-        return
-
+async def handle_message(update, context):
     contract = update.message.text.strip()
     token = get_token_data(contract)
     if token:
@@ -184,7 +183,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             chat_id=TARGET_CHANNEL,
             photo=io.BytesIO(img_bytes),
             caption=caption,
-            parse_mode=ParseMode.MARKDOWN
+            parse_mode="Markdown"
         )
         milestones = ensure_entry(load_milestones(), contract, token["mc"], sent.message_id)
         save_milestones(milestones)
