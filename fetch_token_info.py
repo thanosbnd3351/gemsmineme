@@ -1,11 +1,18 @@
+from dotenv import load_dotenv
+import os
 import requests
 import io
 import json
-import os
 from telegram.ext import ApplicationBuilder, MessageHandler, filters
 
-TELEGRAM_BOT_TOKEN = "7713936611:AAGCyzWExrp9fIk5GuF3XfV07JWSxLGj4WQ"
-TARGET_CHANNEL = "@GemsmineEth"
+# بارگذاری متغیرهای محیطی از .env
+load_dotenv()
+
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+TARGET_CHANNEL = os.getenv("TARGET_CHANNEL")
+
+if not TELEGRAM_BOT_TOKEN:
+    raise ValueError("❌ Env var TELEGRAM_BOT_TOKEN is not set in .env or environment")
 
 BOT_LINKS = {
     "Maestro":   "https://t.me/maestro?start=r-gemfindergemsmin",
