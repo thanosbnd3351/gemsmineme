@@ -2,26 +2,14 @@ import requests
 import io
 import json
 import os
-from dotenv import load_dotenv
 from telegram.ext import ApplicationBuilder, MessageHandler, filters
 
-# ---------------- Env Loader: Local or Render ----------------
-if os.path.exists(".env"):
-    load_dotenv()  # برای لوکال
-
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
-TARGET_CHANNEL = os.environ.get("TARGET_CHANNEL", "@GemsmineEth")
-
-if not TELEGRAM_BOT_TOKEN:
-    raise ValueError("❌ TELEGRAM_BOT_TOKEN پیدا نشد. در .env (لوکال) یا Environment Variables (Render) تنظیم کنید.")
-
-DEXSCREENER_URL = "https://api.dexscreener.com/latest/dex/tokens/"
-MILESTONES_FILE = "milestones.json"
-TIMEOUT = 20
+TELEGRAM_BOT_TOKEN = "7713936611:AAGCyzWExrp9fIk5GuF3XfV07JWSxLGj4WQ"
+TARGET_CHANNEL = "@GemsmineEth"
 
 BOT_LINKS = {
     "Maestro":   "https://t.me/maestro?start=r-gemfindergemsmin",
-    "BitFoot":   "https://t.me/BitFootBot?start=9M6qje",
+    "BitFoot":   "https://t.me/BitFootBot?start=9M6qje",  # 🔹 لینک اصلاح شده
     "Gmgn":      "https://gmgn.ai/r/minecode",
     "Bonk":      "https://app.telemetry.io/@mkdq5",
     "SolTrading": "https://t.me/SolTradingBot?start=mHZyWUKCo",
@@ -29,6 +17,9 @@ BOT_LINKS = {
     "Banana":    "https://t.me/BananaGun_bot?start=ref_Thanos"
 }
 BOT_ORDER = ["Maestro", "BitFoot", "Gmgn", "Bonk", "SolTrading", "Mev", "Banana"]
+
+DEXSCREENER_URL = "https://api.dexscreener.com/latest/dex/tokens/"
+MILESTONES_FILE = "milestones.json"
 
 # ---------------- Helpers ----------------
 def safe_float(val, default=0.0):
@@ -61,20 +52,12 @@ def format_social_links(info):
 
 # ---------------- Token data ----------------
 def get_token_data(token_address):
-    try:
-        r = requests.get(DEXSCREENER_URL + token_address, timeout=TIMEOUT)
-        r.raise_for_status()
-    except requests.exceptions.Timeout:
-        print("❌ DexScreener request timed out.")
+    r = requests.get(DEXSCREENER_URL + token_address)
+    if r.status_code != 200:
         return None
-    except requests.exceptions.RequestException as e:
-        print(f"❌ DexScreener request failed: {e}")
-        return None
-
     data = r.json()
     if not data.get("pairs"):
         return None
-
     pair = data["pairs"][0]
     fdv = safe_float(pair.get("fdv"), 1)
     info = pair.get("info", {})
@@ -105,10 +88,14 @@ def format_caption(token):
         f"[📈 Chart Link]({token['chart']})\n"
         f"`{token['contract']}`\n"
     )
+
     if has_social:
         cap += "\n" + social_line + "\n"
 
-    cap += "\n_This is not financial advice_\n" + format_links()
+    cap += (
+        "\n_This is not financial advice_\n"
+        f"{format_links()}"
+    )
     return cap
 
 # ---------------- Milestone persistence ----------------
@@ -151,7 +138,8 @@ async def check_and_post_milestone(context, token, mc, contract):
             new_mc = base_mc * m
             text = f"🎯 {m}x — ${prev_mc:,.0f} → ${new_mc:,.0f} MC"
             reply_to = entry.get("last_reply_id") if m > 2 else entry.get("root_message_id")
-            reply_to = reply_to if isinstance(reply_to, int) and reply_to > 0 else None
+            if not isinstance(reply_to, int) or reply_to <= 0:
+                reply_to = None
             sent = await context.bot.send_message(
                 chat_id=TARGET_CHANNEL,
                 text=text,
@@ -170,14 +158,10 @@ async def handle_message(update, context):
         chart_url = f"{token['chart']}?embed=1&theme=light&interval=1m"
         chart_image_url = f"https://image.thum.io/get/width/1200/png/{chart_url}"
         try:
-            img_bytes = requests.get(chart_image_url, timeout=TIMEOUT).content
-        except requests.exceptions.Timeout:
-            await update.message.reply_text("❌ Image fetch timed out.")
-            return
+            img_bytes = requests.get(chart_image_url, timeout=10).content
         except Exception as e:
             await update.message.reply_text(f"❌ Error downloading chart image: {e}")
             return
-
         caption = format_caption(token)
         sent = await context.bot.send_photo(
             chat_id=TARGET_CHANNEL,
@@ -185,15 +169,16 @@ async def handle_message(update, context):
             caption=caption,
             parse_mode="Markdown"
         )
-        milestones = ensure_entry(load_milestones(), contract, token["mc"], sent.message_id)
+        milestones = load_milestones()
+        milestones = ensure_entry(milestones, contract, token["mc"], sent.message_id)
         save_milestones(milestones)
         await check_and_post_milestone(context, token, token["mc"], contract)
     else:
-        await update.message.reply_text("❌ Token not found, API error, or timed out.")
+        await update.message.reply_text("❌ Token not found or API error.")
 
 # ---------------- Run ----------------
 if __name__ == "__main__":
     app = ApplicationBuilder().token(TELEGRAM_BOT_TOKEN).build()
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    print("🚀 Bot running with TIMEOUT handling...")
+    print("🚀 Bot running with clean captions + fixed BitFoot link...")
     app.run_polling()

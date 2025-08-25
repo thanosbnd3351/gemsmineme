@@ -197,5 +197,62 @@
     "last_multiple": 1,
     "root_message_id": 13140,
     "last_reply_id": 13140
+  },
+  "8MZcB7tA1eyLU22X5WY1VJnM2gYGx3v8xKHP7ztLpump": {
+    "base_marketcap": 176841.0,
+    "last_multiple": 1,
+    "root_message_id": 13143,
+    "last_reply_id": 13143
+  },
+  "CWBmJ8LM1pYXsHJAdpwBA166bWfrq4jF4uGgGC3EB6z6": {
+    "base_marketcap": 199492.0,
+    "last_multiple": 1,
+    "root_message_id": 13144,
+    "last_reply_id": 13144
+  },
+  "dRxKdXyfmVsNFtqtbfzZEfyh1r4GPjMKoHTNzPYpump": {
+    "initial_price": 7.847e-05,
+    "initial_mc": 78470.0,
+    "timestamp": "2025-08-19T09:14:34.538640",
+    "last_message_id": 13145,
+    "last_x": 1
+  },
+  "Hfm5LMEHXAGYuq2ofT1opYuDeE6Eg4wyTydL5wZfpump": {
+    "initial_price": 0.0006854,
+    "initial_mc": 679763.0,
+    "timestamp": "2025-08-20T01:28:53.678165",
+    "last_message_id": 13154,
+    "last_x": 1
+  },
+  "8zJdD5ZdfjyfmEtTMn3dQK1Z2EdeMnijVsp1Vrmrpump": {
+    "initial_price": 0.000244,
+    "initial_mc": 244051.0,
+    "timestamp": "2025-08-20T01:29:05.740600",
+    "last_message_id": 13155,
+    "last_x": 1
+  },
+  "Cr2i2yQoKVoGgg9iPg2Rp7YqskzXdm6KrBd87JiRpump": {
+    "base_marketcap": 161724.0,
+    "last_multiple": 1,
+    "root_message_id": 13185,
+    "last_reply_id": 13185
+  },
+  "9xzF5pmvWcEhmCCnuXKXttdF6HfQFy5V246v34SFpump": {
+    "base_marketcap": 618990.0,
+    "last_multiple": 1,
+    "root_message_id": 13186,
+    "last_reply_id": 13186
+  },
+  "76C4bbbDtPRr9y9KghyRj7zo2cNmqL2FV227ejjtpump": {
+    "base_marketcap": 48425.0,
+    "last_multiple": 1,
+    "root_message_id": 13187,
+    "last_reply_id": 13187
+  },
+  "0x662E04854345F878991470fe5066D5B03eCDC40d": {
+    "base_marketcap": 395184.0,
+    "last_multiple": 1,
+    "root_message_id": 13190,
+    "last_reply_id": 13190
   }
 }
