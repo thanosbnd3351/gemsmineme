@@ -11,8 +11,9 @@ load_dotenv()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TARGET_CHANNEL = os.getenv("TARGET_CHANNEL")
 
-if not TELEGRAM_BOT_TOKEN:
-    raise ValueError("❌ Env var TELEGRAM_BOT_TOKEN is not set in .env or environment")
+if not TELEGRAM_BOT_TOKEN or not TARGET_CHANNEL:
+    raise ValueError("❌ Env vars TELEGRAM_BOT_TOKEN or TARGET_CHANNEL are not set")
+
 
 BOT_LINKS = {
     "Maestro":   "https://t.me/maestro?start=r-gemfindergemsmin",
